@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Typing at twilight</title>
+<meta name="description" content="An animated anime girl typing at her desk under a twilight sky with shooting stars.">
+<meta name="theme-color" content="#15153d">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌠</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="horizon" aria-hidden="true"></div>
+  <div class="ground" aria-hidden="true"></div>
+
+  <main class="scene" id="scene" role="img" aria-label="A girl with a green ponytail typing at a desk. Move your cursor toward her.">
+    <div class="shadow" aria-hidden="true"></div>
+    <img class="layer chair" src="assets/chair.webp" alt="" draggable="false">
+    <div class="rig" id="rig">
+      <img class="layer body" src="assets/body.webp" alt="" draggable="false">
+      <img class="layer eyes-open" id="eyesOpen" src="assets/eyes_open.webp" alt="" draggable="false">
+      <img class="layer eyes-closed" id="eyesClosed" src="assets/eyes_closed.webp" alt="" draggable="false">
+    </div>
+    <img class="layer table" src="assets/table.webp" alt="" draggable="false">
+    <img class="layer monitor" src="assets/monitor.webp" alt="" draggable="false">
+    <img class="layer keyboard" id="keyboard" src="assets/keyboard.webp" alt="" draggable="false">
+    <img class="layer arm-b" id="armB" src="assets/arm_b.webp" alt="" draggable="false">
+    <img class="layer arm-a" id="armA" src="assets/arm_a.webp" alt="" draggable="false">
+  </main>
+
+  <p class="hint">Move your cursor toward her</p>
+  <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+/* Default: latar transparan (untuk dipakai sebagai overlay / diekspor).
+   Tambahkan ?sky di URL untuk menampilkan langit senja + bintang jatuh. */
+:root{
+  --indigo:#15153d; --dusk:#3b2a7a; --violet:#8a4bb0; --rose:#f2728a; --amber:#ffb36b; --ground:#120f2e;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:transparent}
+body{overflow:hidden;font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+#sky,.horizon,.ground,.hint,.shadow{display:none}
+
+.scene{
+  position:fixed;left:50%;bottom:0;
+  width:min(100vw, calc(100vh * 950 / 940));aspect-ratio:950/940;
+  transform:translateX(-50%);
+  opacity:0;transition:opacity 1s ease;
+  user-select:none;-webkit-user-select:none;touch-action:manipulation;
+}
+.scene.ready{opacity:1}
+.layer{position:absolute;height:auto;display:block;pointer-events:none;will-change:transform}
+.rig{position:absolute;inset:0;transform-origin:42.1% 76.6%;will-change:transform;pointer-events:none}
+.eyes-closed{opacity:0}
+html.export .scene{transition:none}
+
+/* ---- mode ?sky ---- */
+html.sky body{
+  background:linear-gradient(to top,var(--amber) 0%,var(--rose) 20%,var(--violet) 44%,var(--dusk) 70%,var(--indigo) 100%);
+  background-attachment:fixed;
+}
+html.sky #sky{position:fixed;inset:0;width:100%;height:100%;display:block}
+html.sky .horizon{
+  display:block;position:fixed;left:50%;bottom:8vh;width:140vmax;height:60vmax;transform:translateX(-50%);
+  background:radial-gradient(ellipse at 50% 100%,rgba(255,220,160,.75) 0%,rgba(255,150,120,.35) 22%,rgba(255,120,140,0) 58%);
+  pointer-events:none;
+}
+html.sky .ground{
+  display:block;position:fixed;left:0;right:0;bottom:0;height:9vh;
+  background:linear-gradient(to bottom,#2a1d52,var(--ground));box-shadow:0 -1px 0 rgba(255,190,140,.25);
+}
+html.sky .scene{
+  bottom:calc(9vh - var(--size) * .035);width:var(--size);
+  --size:min(94vw, calc(80vh * 950 / 940));
+}
+html.sky .shadow{
+  display:block;position:absolute;left:10%;width:92%;top:92%;height:9%;
+  background:radial-gradient(ellipse at center,rgba(10,6,30,.55),rgba(10,6,30,0) 70%);pointer-events:none;
+}
+html.sky .hint{
+  display:block;position:fixed;left:0;right:0;bottom:calc(4.5vh - .6em);margin:0;text-align:center;
+  font-size:.8rem;letter-spacing:.02em;color:rgba(255,226,200,.55);pointer-events:none;
+}
+@media (max-width:640px){ html.sky .scene{--size:min(104vw, calc(70vh * 950 / 940))} }
+
+/* posisi tiap layer (persen dari frame 950x940, digenerate dari bbox PNG asli) */
+
+.chair{left:16.737%;top:53.191%;width:41.368%;}
+.body{left:2.421%;top:2.128%;width:66.632%;}
+.eyes-open{left:30.421%;top:32.021%;width:27.474%;}
+.eyes-closed{left:31.684%;top:35.106%;width:25.684%;}
+.arm-a{left:24.737%;top:52.128%;width:27.895%;transform-origin:9.4% 10.5%;}
+.table{left:14.737%;top:68.085%;width:83.789%;}
+.keyboard{left:35.579%;top:70.319%;width:39.263%;}
+.monitor{left:60.316%;top:38.085%;width:34.526%;}
+.arm-b{left:43.895%;top:51.383%;width:20.526%;transform-origin:9.2% 6.2%;}
+
