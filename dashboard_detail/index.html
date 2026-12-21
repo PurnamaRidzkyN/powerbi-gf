@@ -8,10 +8,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:transparent}
 #floor{left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,rgba(107,74,43,.0),rgba(107,74,43,.35) 12%,rgba(107,74,43,.35) 88%,rgba(107,74,43,0))}
 #sh{bottom:0;width:46px;height:7px;border-radius:50%;background:rgba(60,40,20,.28);filter:blur(1px)}
 /* rak/pallet + tumpukan kotak */
-#pal{left:6px;bottom:3px;width:70px;height:5px;background:#B98A55;border:1px solid #6B4A2B;border-radius:1px;box-sizing:border-box}
-.box{width:30px;height:27px;bottom:8px;will-change:transform}
-#bx3{left:12px}#bx2{left:42px}#bx1{left:27px;bottom:35px}
-#fly{left:0;bottom:8px;width:30px;height:27px;display:none;will-change:transform}
+#pal{left:10px;bottom:3px;width:54px;height:5px;background:#B98A55;border:1px solid #6B4A2B;border-radius:1px;box-sizing:border-box}
+.box{width:22px;height:19px;bottom:8px;will-change:transform}
+#bx3{left:14px}#bx2{left:38px}#bx1{left:26px;bottom:27px}
+#fly{left:0;top:0;width:22px;height:19px;display:none;will-change:transform;transform-origin:50% 50%}
 /* karakter */
 #c{left:0;bottom:0;width:124px;height:94px;will-change:transform}
 #c img{left:0;top:0;width:124px;height:94px;visibility:hidden}
@@ -32,12 +32,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:transparent}
 const $=id=>document.getElementById(id);
 const c=$('c'),t=$('t'),sh=$('sh'),bx1=$('bx1'),fly=$('fly');
 const load=n=>{const i=new Image();i.src='assets/'+n+'.webp';i.decoding='async';c.appendChild(i);return i};
-const W=['w1','w2','w3','w4','w5'].map(load), C=['c1','c2','c3','c4','c5'].map(load);
+const W=['w1','w4','w3','w2','w5'].map(load), C=['c1','c3','c5','c2','c4'].map(load);
 const TH=load('p4'), SU=load('p5');
 const ALL=[...W,...C,TH,SU];
 
 /* waktu (detik) */
-const START=440, STOP=62;           // STOP = posisi berhenti di depan tumpukan
+const START=440, STOP=40; // STOP = posisi berhenti di depan tumpukan
 const T_WALK=4.2, T_THINK=1.6, T_SURP=0.9, T_PICK=0.55, T_PAUSE=0.25, T_OUT=4.6;
 const TOTAL=T_WALK+T_THINK+T_SURP+T_PICK+T_PAUSE+T_OUT;
 const FPS=9;                         // 5 frame jalan, ~0.55 dtk per siklus
@@ -53,7 +53,17 @@ function show(img,x,y,flip){
 }
 function bobOf(ms){const ph=(ms/1000*FPS)%5; return Math.abs(Math.sin(ph/5*Math.PI*2))*1.6}
 
-function frame(ms){
+let tv=0,prevT=null,hover=false;
+const A3=T_WALK+T_THINK+T_SURP, A5=A3+T_PICK+T_PAUSE;
+const de=document.documentElement;
+de.addEventListener('mouseenter',()=>hover=true);
+de.addEventListener('mouseleave',()=>hover=false);
+addEventListener('blur',()=>hover=false);
+function frame(now){
+  const dt=prevT===null?0:Math.min(now-prevT,100); prevT=now;
+  const sPre=(tv/1000)%TOTAL, freezable=sPre<A3||sPre>=A5;
+  if(!(hover&&freezable)) tv+=dt;      /* kursor di atas: waktu animasi berhenti */
+  const ms=tv;
   const s=(ms/1000)%TOTAL;
   let x=STOP,y=0,flip=1,img=W[0],sign='',hideTop=false;
   let a=0;
@@ -71,9 +81,9 @@ function frame(ms){
   }else if(s<(a+=T_PICK)){                         /* 4. kotak melayang ke tangan */
     const q=(s-(a-T_PICK))/T_PICK, e=easeIn(q);
     img=SU; bx1.style.visibility='hidden'; fly.style.display='block';
-    const sx=27, sy=35, ex=STOP+4, ey=22;          /* dari tumpukan -> depan badan */
+    const sx=37, sy=36.5, ex=STOP+43.5, ey=41;     /* pusat kotak: dari puncak tumpukan -> tangan */
     const fx=sx+(ex-sx)*e, fy=sy+(ey-sy)*e+Math.sin(q*Math.PI)*14;
-    fly.style.transform='translate3d('+fx.toFixed(1)+'px,'+(-fy).toFixed(1)+'px,0) scale('+(1-.15*q)+')';
+    fly.style.transform='translate3d('+(fx-11).toFixed(1)+'px,'+(96-fy-9.5).toFixed(1)+'px,0) scale('+(1-.15*q)+')';
     if(q>.85) img=C[0];
     if(q>.85) fly.style.display='none';
   }else if(s<(a+=T_PAUSE)){                        /* 5. tahan sebentar, lalu balik badan */
@@ -82,6 +92,12 @@ function frame(ms){
     const p=(s-a)/T_OUT; bx1.style.visibility='hidden';
     x=STOP+(START-STOP)*(easeIn(p)*0.3+p*0.7);
     img=C[fi]; flip=-1; y=bobOf(ms);
+  }
+  if(hover&&freezable){                            /* reaksi hover: berhenti + lambai + loncat kecil */
+    const ph=s<T_WALK+T_THINK?'in':(s<A3?'surp':'out');
+    if(ph==='in'){img=SU;sign='';}
+    if(ph==='out'){img=C[0];sign='';}
+    y=Math.abs(Math.sin(now/110))*3.2;
   }
   show(img,x,y,flip);
   /* bayangan mengecil saat karakter loncat/bob */
