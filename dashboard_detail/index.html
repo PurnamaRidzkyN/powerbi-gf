@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ambil Material</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:transparent}
+#s{position:absolute;right:0;bottom:0;width:420px;height:96px;overflow:hidden;transform-origin:100% 100%}
+#s *{position:absolute}
+.box{bottom:2px;width:34px}
+#c{left:0;bottom:0;width:124px;height:94px}
+#c img{left:0;top:0;width:124px;height:94px}
+#t{top:8px;width:22px;height:22px;border-radius:50%;background:#FBF3E4;color:#286A08;font:700 16px/22px Segoe UI,sans-serif;text-align:center}
+</style></head><body>
+<div id="s">
+<img class="box" style="left:8px" src="assets/box.svg" alt="">
+<img class="box" style="left:44px" src="assets/box.svg" alt="">
+<img class="box" id="target" style="left:80px" src="assets/box.svg" alt="">
+<div id="c"></div><div id="t"></div>
+</div>
+<script>
+const c=document.getElementById('c'),t=document.getElementById('t'),box=document.getElementById('target');
+const img=['w4','w2','w3','w5','p4','p5','c4','c2','c3','c5'].map(n=>{const i=new Image();i.src='assets/'+n+'.webp';i.style.display='none';c.appendChild(i);return i});
+const START=430,STOP=80;
+function frame(ms){
+  const s=ms/1000%14;
+  let x=STOP,p=1,sign='',flip=1,bob=0;
+  const step=Math.floor(s/.3);
+  if(s<5){x=START+(STOP-START)*s/5;p=1+step%2;bob=step%2}
+  else if(s<7){p=5;sign='?'}
+  else if(s<8.5){p=6;sign='!';bob=Math.floor(s/.25)%2*3}
+  else{x=STOP+(START-STOP)*Math.min((s-8.5)/5,1);p=7+step%2;flip=-1;bob=step%2}
+  img.forEach((i,k)=>i.style.display=k===p-1?'block':'none');
+  c.style.transform='translate('+x+'px,'+-bob+'px) scaleX('+flip+')';
+  t.style.display=sign?'block':'none';t.textContent=sign;t.style.left=(x+98)+'px';
+  box.style.visibility=s<8.5?'visible':'hidden';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+function fit(){document.getElementById('s').style.transform='scale('+Math.min(innerWidth/420,innerHeight/96)+')'}
+addEventListener('resize',fit);fit()
+</script>
+</body></html>
