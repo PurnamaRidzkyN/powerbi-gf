@@ -4,37 +4,94 @@
 html,body{margin:0;height:100%;overflow:hidden;background:transparent}
 #s{position:absolute;right:0;bottom:0;width:420px;height:96px;overflow:hidden;transform-origin:100% 100%}
 #s *{position:absolute}
-.box{bottom:2px;width:34px}
-#c{left:0;bottom:0;width:124px;height:94px}
-#c img{left:0;top:0;width:124px;height:94px}
-#t{top:8px;width:22px;height:22px;border-radius:50%;background:#FBF3E4;color:#286A08;font:700 16px/22px Segoe UI,sans-serif;text-align:center}
+/* lantai + bayangan */
+#floor{left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,rgba(107,74,43,.0),rgba(107,74,43,.35) 12%,rgba(107,74,43,.35) 88%,rgba(107,74,43,0))}
+#sh{bottom:0;width:46px;height:7px;border-radius:50%;background:rgba(60,40,20,.28);filter:blur(1px)}
+/* rak/pallet + tumpukan kotak */
+#pal{left:6px;bottom:3px;width:70px;height:5px;background:#B98A55;border:1px solid #6B4A2B;border-radius:1px;box-sizing:border-box}
+.box{width:30px;height:27px;bottom:8px;will-change:transform}
+#bx3{left:12px}#bx2{left:42px}#bx1{left:27px;bottom:35px}
+#fly{left:0;bottom:8px;width:30px;height:27px;display:none;will-change:transform}
+/* karakter */
+#c{left:0;bottom:0;width:124px;height:94px;will-change:transform}
+#c img{left:0;top:0;width:124px;height:94px;visibility:hidden}
+#t{top:6px;width:22px;height:22px;border-radius:50%;background:#FBF3E4;color:#286A08;font:700 16px/22px Segoe UI,sans-serif;text-align:center;display:none;box-shadow:0 1px 2px rgba(0,0,0,.25)}
 </style></head><body>
 <div id="s">
-<img class="box" style="left:8px" src="assets/box.svg" alt="">
-<img class="box" style="left:44px" src="assets/box.svg" alt="">
-<img class="box" id="target" style="left:80px" src="assets/box.svg" alt="">
-<div id="c"></div><div id="t"></div>
+<div id="floor"></div>
+<div id="pal"></div>
+<img class="box" id="bx3" src="assets/box.svg" alt="">
+<img class="box" id="bx2" src="assets/box.svg" alt="">
+<img class="box" id="bx1" src="assets/box.svg" alt="">
+<div id="sh"></div>
+<div id="c"></div>
+<img id="fly" src="assets/box.svg" alt="">
+<div id="t"></div>
 </div>
 <script>
-const c=document.getElementById('c'),t=document.getElementById('t'),box=document.getElementById('target');
-const img=['w4','w2','w3','w5','p4','p5','c4','c2','c3','c5'].map(n=>{const i=new Image();i.src='assets/'+n+'.webp';i.style.display='none';c.appendChild(i);return i});
-const START=430,STOP=80;
+const $=id=>document.getElementById(id);
+const c=$('c'),t=$('t'),sh=$('sh'),bx1=$('bx1'),fly=$('fly');
+const load=n=>{const i=new Image();i.src='assets/'+n+'.webp';i.decoding='async';c.appendChild(i);return i};
+const W=['w1','w2','w3','w4','w5'].map(load), C=['c1','c2','c3','c4','c5'].map(load);
+const TH=load('p4'), SU=load('p5');
+const ALL=[...W,...C,TH,SU];
+
+/* waktu (detik) */
+const START=440, STOP=62;           // STOP = posisi berhenti di depan tumpukan
+const T_WALK=4.2, T_THINK=1.6, T_SURP=0.9, T_PICK=0.55, T_PAUSE=0.25, T_OUT=4.6;
+const TOTAL=T_WALK+T_THINK+T_SURP+T_PICK+T_PAUSE+T_OUT;
+const FPS=9;                         // 5 frame jalan, ~0.55 dtk per siklus
+const ease=p=>p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+const easeOut=p=>1-Math.pow(1-p,3);
+const easeIn=p=>p*p;
+
+let last=null;
+function show(img,x,y,flip){
+  if(last!==img){ if(last)last.style.visibility='hidden'; img.style.visibility='visible'; last=img; }
+  c.style.transform='translate3d('+x.toFixed(2)+'px,'+(-y).toFixed(2)+'px,0) scaleX('+flip+')';
+  sh.style.transform='translate3d('+(x+38).toFixed(2)+'px,0,0)';
+}
+function bobOf(ms){const ph=(ms/1000*FPS)%5; return Math.abs(Math.sin(ph/5*Math.PI*2))*1.6}
+
 function frame(ms){
-  const s=ms/1000%14;
-  let x=STOP,p=1,sign='',flip=1,bob=0;
-  const step=Math.floor(s/.3);
-  if(s<5){x=START+(STOP-START)*s/5;p=1+step%2;bob=step%2}
-  else if(s<7){p=5;sign='?'}
-  else if(s<8.5){p=6;sign='!';bob=Math.floor(s/.25)%2*3}
-  else{x=STOP+(START-STOP)*Math.min((s-8.5)/5,1);p=7+step%2;flip=-1;bob=step%2}
-  img.forEach((i,k)=>i.style.display=k===p-1?'block':'none');
-  c.style.transform='translate('+x+'px,'+-bob+'px) scaleX('+flip+')';
-  t.style.display=sign?'block':'none';t.textContent=sign;t.style.left=(x+98)+'px';
-  box.style.visibility=s<8.5?'visible':'hidden';
+  const s=(ms/1000)%TOTAL;
+  let x=STOP,y=0,flip=1,img=W[0],sign='',hideTop=false;
+  let a=0;
+  const fi=Math.floor(ms/1000*FPS)%5;
+  fly.style.display='none'; bx1.style.visibility='visible';
+
+  if(s<(a+=T_WALK)){                               /* 1. jalan masuk, melambat di akhir */
+    const p=s/T_WALK; x=START+(STOP-START)*(p*0.7+easeOut(p)*0.3);
+    img=W[fi]; y=bobOf(ms);
+  }else if(s<(a+=T_THINK)){                        /* 2. berhenti, mikir "?" */
+    img=TH; sign='?';
+  }else if(s<(a+=T_SURP)){                         /* 3. ketemu! "!" */
+    const q=(s-(a-T_SURP))/T_SURP; img=SU; sign='!';
+    y=Math.abs(Math.sin(q*Math.PI*3))*3*(1-q);
+  }else if(s<(a+=T_PICK)){                         /* 4. kotak melayang ke tangan */
+    const q=(s-(a-T_PICK))/T_PICK, e=easeIn(q);
+    img=SU; bx1.style.visibility='hidden'; fly.style.display='block';
+    const sx=27, sy=35, ex=STOP+4, ey=22;          /* dari tumpukan -> depan badan */
+    const fx=sx+(ex-sx)*e, fy=sy+(ey-sy)*e+Math.sin(q*Math.PI)*14;
+    fly.style.transform='translate3d('+fx.toFixed(1)+'px,'+(-fy).toFixed(1)+'px,0) scale('+(1-.15*q)+')';
+    if(q>.85) img=C[0];
+    if(q>.85) fly.style.display='none';
+  }else if(s<(a+=T_PAUSE)){                        /* 5. tahan sebentar, lalu balik badan */
+    img=C[0]; bx1.style.visibility='hidden';
+  }else{                                           /* 6. jalan keluar bawa kotak */
+    const p=(s-a)/T_OUT; bx1.style.visibility='hidden';
+    x=STOP+(START-STOP)*(easeIn(p)*0.3+p*0.7);
+    img=C[fi]; flip=-1; y=bobOf(ms);
+  }
+  show(img,x,y,flip);
+  /* bayangan mengecil saat karakter loncat/bob */
+  sh.style.opacity=(1-y/12).toFixed(2);
+  if(sign){t.style.display='block';t.textContent=sign;t.style.left=(x+92)+'px'}else t.style.display='none';
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
-function fit(){document.getElementById('s').style.transform='scale('+Math.min(innerWidth/420,innerHeight/96)+')'}
-addEventListener('resize',fit);fit()
+Promise.all(ALL.map(i=>i.decode?i.decode().catch(()=>{}):0)).then(()=>requestAnimationFrame(frame));
+
+function fit(){$('s').style.transform='scale('+Math.min(innerWidth/420,innerHeight/96)+')'}
+addEventListener('resize',fit);fit();
 </script>
 </body></html>
